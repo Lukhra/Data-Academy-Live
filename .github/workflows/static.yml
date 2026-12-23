@@ -1,0 +1,40 @@
+name: Publish Lukhra Data Academy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout public course distribution
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Extract and verify student website
+        run: |
+          mkdir site
+          unzip -q course-package-1.zip -d site
+          unzip -q course-package-2.zip -d site
+          (cd site && sha256sum --check ../SHA256SUMS.txt)
+          test -s site/index.html
+          touch site/.nojekyll
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload website artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
